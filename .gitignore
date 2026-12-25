@@ -1,0 +1,10 @@
+node_modules/
+output/
+dist/
+dist-cf/
+npm-debug.log*
+*.log
+coverage/
+.DS_Store
+Thumbs.db
+*.tmp.js

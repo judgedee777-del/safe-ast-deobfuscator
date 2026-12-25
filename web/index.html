@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>safe-ast-deobfuscator · 本地安全反混淆工作台</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo-dot"></div>
+      <div>
+        <h1>safe-ast-deobfuscator</h1>
+        <p class="subtitle">Soundness-First 模块化 Babel AST 反混淆与语义等价对拍工作台</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <span id="versionBadge" class="badge">v1.0.0</span>
+      <span id="modeBadge" class="badge badge-safe">127.0.0.1 本地安全模式</span>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- 控制栏：靶场切换、文件上传、运行模式 -->
+    <section class="toolbar card">
+      <div class="toolbar-row">
+        <div class="control-group">
+          <label for="fixtureSelect">内置脱敏靶场</label>
+          <select id="fixtureSelect">
+            <option value="">-- 选择示例靶场一键加载 --</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <label for="fileInput">导入本地 JS</label>
+          <input id="fileInput" type="file" accept=".js,.mjs,.cjs,.txt" />
+        </div>
+
+        <div class="control-group mode-buttons">
+          <label>快捷模式</label>
+          <div class="btn-group">
+            <button id="btnModeFull" type="button" class="btn btn-secondary active">全量模式 (9 Pass)</button>
+            <button id="btnModeSafe" type="button" class="btn btn-secondary">保守模式 (--safe)</button>
+          </div>
+        </div>
+
+        <div class="control-group run-group">
+          <label>&nbsp;</label>
+          <button id="btnRun" type="button" class="btn btn-primary">▶ 执行安全反混淆</button>
+        </div>
+      </div>
+
+      <div class="passes-bar">
+        <span class="passes-title">启用的 Pass 管线：</span>
+        <div id="passesContainer" class="passes-list"></div>
+      </div>
+    </section>
+
+    <!-- 实时统计卡片 -->
+    <section class="stats-grid" id="statsGrid">
+      <div class="stat-card">
+        <span class="stat-label">耗时</span>
+        <strong id="statDuration" class="stat-value">-</strong>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">体积变化</span>
+        <strong id="statSize" class="stat-value">-</strong>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">不动点轮次</span>
+        <strong id="statPasses" class="stat-value">-</strong>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">命中总操作</span>
+        <strong id="statTotalOps" class="stat-value">-</strong>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">详细计数</span>
+        <div id="statBreakdown" class="stat-breakdown">点击“执行安全反混淆”查看各 Pass 统计</div>
+      </div>
+    </section>
+
+    <!-- 双栏代码编辑与输出区 -->
+    <section class="editors-grid">
+      <div class="editor-panel card">
+        <div class="panel-header">
+          <div class="panel-title">
+            <span class="dot dot-input"></span>
+            <span>混淆源码输入（支持粘贴或拖拽 .js 文件）</span>
+          </div>
+          <button id="btnClearInput" type="button" class="btn btn-ghost btn-sm">清空</button>
+        </div>
+        <textarea id="inputCode" spellcheck="false" placeholder="// 在此粘贴待分析的混淆 JavaScript 源码，或从上方选择内置靶场 / 导入本地 .js 文件..."></textarea>
+      </div>
+
+      <div class="editor-panel card">
+        <div class="panel-header">
+          <div class="panel-title">
+            <span class="dot dot-output"></span>
+            <span>反混淆输出结果</span>
+          </div>
+          <div class="panel-actions">
+            <button id="btnCopy" type="button" class="btn btn-ghost btn-sm">复制代码</button>
+            <button id="btnDownload" type="button" class="btn btn-ghost btn-sm">浏览器下载 .js</button>
+          </div>
+        </div>
+        <textarea id="outputCode" spellcheck="false" readonly placeholder="// 执行反混淆后将在此实时展示净化后的源码..."></textarea>
+
+        <!-- 前端安全写入本地文件 -->
+        <div class="save-bar">
+          <label id="saveLabel" for="saveFilename">写入本地 <code>./output/</code>：</label>
+          <input id="saveFilename" type="text" value="deobfuscated.js" placeholder="例如 result.deob.js" />
+          <button id="btnSaveLocal" type="button" class="btn btn-success btn-sm">写入到本地文件</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- node:vm 语义等价回归对拍面板 -->
+    <section class="verify-panel card">
+      <div class="panel-header">
+        <div class="panel-title">
+          <span class="dot dot-verify"></span>
+          <span>node:vm 沙箱语义等价对拍（--verify）</span>
+        </div>
+        <button id="btnVerify" type="button" class="btn btn-accent btn-sm">⚡ 运行前后语义对拍</button>
+      </div>
+      <div class="verify-controls">
+        <div class="control-group">
+          <label for="verifyEntry">入口函数名（--entry）</label>
+          <input id="verifyEntry" type="text" placeholder="例如 encodePacket" />
+        </div>
+        <div class="control-group verify-inputs-group">
+          <label for="verifyInputs">多组调用参数 JSON（--inputs，二维数组）</label>
+          <input id="verifyInputs" type="text" placeholder='例如 [["auth", {"ok": true}], ["sync", [1, 2, 3]]]' />
+        </div>
+      </div>
+      <div id="verifyResult" class="verify-result muted">
+        提示：加载内置靶场会自动填入入口函数与测试参数；点击“运行前后语义对拍”即可在隔离沙箱中验证转换前后输出是否 100% 一致。
+      </div>
+    </section>
+
+    <div id="toast" class="toast hidden"></div>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>

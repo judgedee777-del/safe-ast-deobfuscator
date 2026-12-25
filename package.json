@@ -1,0 +1,48 @@
+{
+  "name": "safe-ast-deobfuscator",
+  "version": "1.0.0",
+  "description": "强调语义安全与自动化回归验证的模块化 Babel AST 反混淆工具箱（Soundness-First JavaScript AST Deobfuscator）",
+  "license": "MIT",
+  "main": "src/index.js",
+  "bin": {
+    "safe-deob": "bin/safe-deob.js"
+  },
+  "files": [
+    "bin/",
+    "src/",
+    "web/",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "ast",
+    "babel",
+    "deobfuscator",
+    "javascript",
+    "reverse-engineering",
+    "static-analysis",
+    "security-research"
+  ],
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "test": "node --test test/unit/positive.test.js test/unit/safety.test.js test/semantic.test.js test/cli.test.js test/web.test.js",
+    "test:unit": "node --test test/unit/positive.test.js test/unit/safety.test.js",
+    "test:semantic": "node --test test/semantic.test.js",
+    "test:cli": "node --test test/cli.test.js",
+    "test:web": "node --test test/web.test.js",
+    "web": "node src/web/server.js",
+    "build:pages": "node scripts/build-web.js",
+    "bench": "node scripts/benchmark.js"
+  },
+  "dependencies": {
+    "@babel/generator": "^7.28.5",
+    "@babel/parser": "^7.28.5",
+    "@babel/traverse": "^7.28.5",
+    "@babel/types": "^7.28.5"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}
