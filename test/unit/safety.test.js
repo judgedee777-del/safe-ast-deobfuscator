@@ -362,3 +362,37 @@ test('L2-13 [隐患 B4]: 同名花指令跨作用域隔离、死分支 var 提�
     ],
   });
 });
+
+test('L2-14: 顶层纯解码器与含 eval 作用域内的局部解码器绝不误删', () => {
+  const topLevelSrc = `
+    function topDec(s) { return s.split("").reverse().join(""); }
+    var val = topDec("cba");
+  `;
+  const topRes = deobfuscateCode(topLevelSrc);
+  assert.match(topRes.code, /var val = "abc"/);
+  assert.match(topRes.code, /function topDec/);
+  assertSemanticEquivalence({
+    obfuscated: topLevelSrc,
+    deobfuscated: topRes.code,
+    entryName: 'topDec',
+    inputs: [['xyz']],
+    expectedOutputs: ['zyx'],
+  });
+
+  const evalScopeSrc = `
+    function dynamicRunner(expr) {
+      function innerDec(s) { return s.split("").reverse().join(""); }
+      var fixed = innerDec("ko");
+      return fixed + ":" + eval(expr);
+    }
+  `;
+  const evalRes = deobfuscateCode(evalScopeSrc);
+  assert.match(evalRes.code, /function innerDec/);
+  assertSemanticEquivalence({
+    obfuscated: evalScopeSrc,
+    deobfuscated: evalRes.code,
+    entryName: 'dynamicRunner',
+    inputs: [['innerDec("321")']],
+    expectedOutputs: ['ok:123'],
+  });
+});

@@ -9,7 +9,7 @@
 
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-ast--5ji.pages.dev-2ea043?style=for-the-badge&logo=cloudflarepages&logoColor=white)](https://ast-5ji.pages.dev/)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D18.0-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)](https://nodejs.org/)
-[![Tests](https://img.shields.io/badge/Tests-41%2F41%20Passing-2f81f7?style=for-the-badge&logo=checkmarx&logoColor=white)](#5-层自动化测试金字塔)
+[![Tests](https://img.shields.io/badge/Tests-43%2F43%20Passing-2f81f7?style=for-the-badge&logo=checkmarx&logoColor=white)](#5-层自动化测试金字塔)
 [![Eval-Free](https://img.shields.io/badge/Security-Zero%20eval()-a371f7?style=for-the-badge&logo=shield&logoColor=white)](#为什么选择-soundness-first)
 [![License](https://img.shields.io/badge/License-MIT-8b949e?style=for-the-badge)](LICENSE)
 
@@ -40,7 +40,7 @@
 
 ### 1. 综合混淆一键还原 + 浏览器沙箱等价对拍
 
-打开页面默认加载综合靶场 `06_combo_pipeline.js`（同时叠加 Unicode/十六进制、IIFE 常量数组、Hex 解码器、OB 对象花指令、`while-switch` 控制流平坦化与静态死分支），2 轮不动点收敛、体积缩减 **-43.7%**，点击右下角 **「运行前后语义对拍」** 自动在隔离 `Web Worker` 中校验多组输入输出 **100% 一致**：
+打开页面默认加载综合靶场 `06_combo_pipeline.js`（同时叠加 Unicode/十六进制、IIFE 常量数组、Hex 解码器、OB 对象花指令、`while-switch` 控制流平坦化与静态死分支），2 轮不动点收敛、自动清理 0 引用空壳解码器与花指令对象、体积缩减 **-58.3%**，点击右下角 **「⚡ 运行前后语义对拍」** 自动在隔离 `Web Worker` 中生成逐用例对比表并校验 **100% 一致**：
 
 <div align="center">
   <a href="https://ast-5ji.pages.dev/" target="_blank">
@@ -209,7 +209,7 @@ console.log(`耗时 ${durationMs}ms，还原结果:\n${code}`);
 <table>
 <tr>
 <th width="50%">🔴 Before（混淆输入 · 1615 B）</th>
-<th width="50%">🟢 After（2 轮收敛 · 909 B · -43.7%）</th>
+<th width="50%">🟢 After（2 轮收敛 · 674 B · -58.3%）</th>
 </tr>
 <tr>
 <td>
@@ -269,18 +269,6 @@ var encodePacket = (function (tbl) {
 
 ```javascript
 var encodePacket = function (tbl) {
-  function hexDec(s) {
-    if (!s) return "";
-    var arr = [];
-    var parts = s.split(",");
-    for (var i = 0; i < parts.length; i++) {
-      arr.push(
-        String.fromCharCode(parseInt(parts[i], 16))
-      );
-    }
-    return arr.join("");
-  }
-
   return function (channel, payload) {
     var serialized, check, out, i;
     serialized = JSON.stringify({
@@ -374,26 +362,26 @@ flowchart LR
 
 | 靶场样本 | 混淆类型 | 体积变化 (B) | Switch 节点 | 迭代轮次 | 命中操作 | 耗时 (ms) | 语义等价 |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| `01_string_array_xor.js` | 常量数组 + 链式 XOR | 962 → 900 | 0 → 0 | 3 | 16 | 42.76 | ✅ PASS (3) |
-| `02_object_proxy_ob.js` | OB 对象花指令 + 进制/Unicode | 1284 → 735 | 0 → 0 | 2 | 34 | 13.68 | ✅ PASS (2) |
-| `03_cf_flatten_array.js` | `for-switch` 数组派发平坦化 | 1351 → 940 | 1 → 0 | 2 | 16 | 16.57 | ✅ PASS (2) |
-| `04_cf_flatten_while.js` | `while-switch (split)` + 死分支 | 874 → 422 | 1 → 0 | 2 | 9 | 6.74 | ✅ PASS (2) |
-| `05_scope_and_mutation_traps.js` | B1~B4 语义陷阱混合样本 | 2227 → 2205 | **1 → 1** | 3 | 8 | 15.01 | ✅ PASS (2) |
-| `06_combo_pipeline.js` | 全套混淆叠加协议编解码 | 1615 → 909 | 1 → 0 | 2 | 24 | 11.33 | ✅ PASS (2) |
+| `01_string_array_xor.js` | 常量数组 + 链式 XOR | 962 → 659 | 0 → 0 | 3 | 16 | 39.50 | ✅ PASS (3) |
+| `02_object_proxy_ob.js` | OB 对象花指令 + 进制/Unicode | 1284 → 735 | 0 → 0 | 2 | 34 | 20.96 | ✅ PASS (2) |
+| `03_cf_flatten_array.js` | `for-switch` 数组派发平坦化 | 1351 → 873 | 1 → 0 | 2 | 16 | 18.05 | ✅ PASS (2) |
+| `04_cf_flatten_while.js` | `while-switch (split)` + 死分支 | 874 → 422 | 1 → 0 | 2 | 9 | 6.65 | ✅ PASS (2) |
+| `05_scope_and_mutation_traps.js` | B1~B4 语义陷阱混合样本 | 2227 → 2100 | **1 → 1** | 3 | 8 | 18.95 | ✅ PASS (2) |
+| `06_combo_pipeline.js` | 全套混淆叠加协议编解码 | 1615 → 674 | 1 → 0 | 2 | 24 | 11.84 | ✅ PASS (2) |
 
 ---
 
 ## 5 层自动化测试金字塔
 
-零第三方测试框架依赖，基于 Node.js 原生 `node:test` + `node:vm` 构建 **41 项全绿回归测试**：
+零第三方测试框架依赖，基于 Node.js 原生 `node:test` + `node:vm` 构建 **43 项全绿回归测试**：
 
 ```bash
-npm test       # 运行全部 5 层共 41 项自动化测试
+npm test       # 运行全部 5 层共 43 项自动化测试
 npm run bench  # 运行 6 个脱敏靶场的 Benchmark 与语义等价对拍
 ```
 
-- **L1 正向单元测试**（[test/unit/positive.test.js](test/unit/positive.test.js)，11 项）：覆盖全部 9 个 Pass 的标准混淆化简。
-- **L2 安全边界负面测试**（[test/unit/safety.test.js](test/unit/safety.test.js)，13 项）：覆盖逃逸分析、写上下文、作用域遮蔽及 B1~B4 全部陷阱。
+- **L1 正向单元测试**（[test/unit/positive.test.js](test/unit/positive.test.js)，12 项）：覆盖全部 9 个 Pass 的标准混淆化简及 0 引用解码器/花指令属性安全清理。
+- **L2 安全边界负面测试**（[test/unit/safety.test.js](test/unit/safety.test.js)，14 项）：覆盖逃逸分析、写上下文、顶层/eval 作用域保护及 B1~B4 全部陷阱。
 - **L3 `node:vm` 语义等价回归**（[test/semantic.test.js](test/semantic.test.js)，6 项）：6 份脱敏靶场前后双跑严格比对。
 - **L4 CLI 与鲁棒性集成**（[test/cli.test.js](test/cli.test.js)，6 项）：防误覆盖、语法错误非零退出、死循环超时拦截、`--safe`/`--passes`/`--stats`/`--verify`。
 - **L5 Web 工作台与路径安全**（[test/web.test.js](test/web.test.js)，5 项）：前端托管、反混淆与对拍接口、安全写出 `./output/` 与 `../` 路径穿越拦截。

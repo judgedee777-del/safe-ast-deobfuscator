@@ -9,7 +9,7 @@ const {
   ALL_PASSES,
   SAFE_PASSES,
   deobfuscateCode,
-  assertSemanticEquivalence,
+  evaluateSemanticEquivalence,
 } = require('../index.js');
 
 const PACKAGE_ROOT = path.resolve(__dirname, '..', '..');
@@ -228,27 +228,14 @@ function createWorkbenchServer(options = {}) {
           return;
         }
 
-        try {
-          const report = assertSemanticEquivalence({
-            obfuscated: body.obfuscated,
-            deobfuscated: body.deobfuscated,
-            entryName: body.entryName.trim(),
-            inputs: body.inputs,
-            timeout: 1500,
-          });
-          sendJson(res, 200, {
-            ok: true,
-            verified: true,
-            checkedCases: report.checkedCases,
-            outputs: report.outputs,
-          });
-        } catch (verifyErr) {
-          sendJson(res, 200, {
-            ok: false,
-            verified: false,
-            error: verifyErr.message,
-          });
-        }
+        const report = evaluateSemanticEquivalence({
+          obfuscated: body.obfuscated,
+          deobfuscated: body.deobfuscated,
+          entryName: body.entryName.trim(),
+          inputs: body.inputs,
+          timeout: 1500,
+        });
+        sendJson(res, 200, report);
         return;
       }
 

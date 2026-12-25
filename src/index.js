@@ -3,7 +3,12 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const core = require('./core.js');
-const { assertSemanticEquivalence, runExported, countAstNodes } = require('./verify/semantic-check.js');
+const {
+  assertSemanticEquivalence,
+  evaluateSemanticEquivalence,
+  runExported,
+  countAstNodes,
+} = require('./verify/semantic-check.js');
 
 /**
  * 文件级安全反混淆：禁止覆盖原文件，可选在写出前执行 node:vm 语义等价对拍。
@@ -61,6 +66,7 @@ module.exports = {
   ...core,
   deobfuscateFile,
   assertSemanticEquivalence,
+  evaluateSemanticEquivalence,
   runExported,
   countAstNodes,
 };

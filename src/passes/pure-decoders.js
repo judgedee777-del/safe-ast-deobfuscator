@@ -50,15 +50,39 @@ function isSafeDecoderFunction(functionPath) {
   return safe;
 }
 
+function scopeHasDynamicLookup(scopePath) {
+  if (!scopePath) return true;
+  let dynamic = false;
+  scopePath.traverse({
+    WithStatement(withPath) {
+      dynamic = true;
+      withPath.stop();
+    },
+    CallExpression(callPath) {
+      if (callPath.get('callee').isIdentifier({ name: 'eval' })) {
+        dynamic = true;
+        callPath.stop();
+      }
+    },
+  });
+  return dynamic;
+}
+
 function collectSafeDecoderBindings(ast) {
   const functionsByBinding = new Map();
 
   traverse(ast, {
+    Program(programPath) {
+      programPath.scope.crawl();
+    },
     FunctionDeclaration(functionPath) {
       if (!functionPath.node.id) return;
       const binding = functionPath.scope.parent.getBinding(functionPath.node.id.name);
       if (binding?.constant && isSafeDecoderFunction(functionPath)) {
-        functionsByBinding.set(binding, functionPath.node);
+        functionsByBinding.set(binding, {
+          node: functionPath.node,
+          declarationPath: functionPath,
+        });
       }
     },
     VariableDeclarator(declarationPath) {
@@ -71,7 +95,10 @@ function collectSafeDecoderBindings(ast) {
         && types.isBlockStatement(initPath.node.body)
         && isSafeDecoderFunction(initPath)
       ) {
-        functionsByBinding.set(binding, initPath.node);
+        functionsByBinding.set(binding, {
+          node: initPath.node,
+          declarationPath,
+        });
       }
     },
   });
@@ -81,21 +108,23 @@ function collectSafeDecoderBindings(ast) {
 
 /**
  * Pass: pure-decoders
- * 在隔离 AST 解释器中求值局部纯函数解码器（支持反转/XOR/Hex 等常见解码模式），并拦截外部状态访问与死循环。
+ * 在隔离 AST 解释器中求值局部纯函数解码器（支持反转/XOR/Hex 等常见解码模式），
+ * 拦截外部状态访问与死循环，并在全部调用点解码完成后安全清理 0 引用的局部空壳解码器。
  */
 function runPureDecodersPass(ast, stats) {
   const functionsByBinding = collectSafeDecoderBindings(ast);
   if (functionsByBinding.size === 0) return false;
 
   let changed = false;
+  const decodedBindings = new Set();
 
   traverse(ast, {
     CallExpression: {
       exit(callPath) {
         if (!callPath.get('callee').isIdentifier()) return;
         const binding = callPath.scope.getBinding(callPath.node.callee.name);
-        const functionNode = binding && functionsByBinding.get(binding);
-        if (!functionNode) return;
+        const decoderInfo = binding && functionsByBinding.get(binding);
+        if (!decoderInfo) return;
 
         const args = [];
         for (const argument of callPath.node.arguments) {
@@ -105,15 +134,41 @@ function runPureDecodersPass(ast, stats) {
           args.push(value);
         }
 
-        const value = executeSafeFunction(functionNode, args);
+        const value = executeSafeFunction(decoderInfo.node, args);
         if (value === UNSUPPORTED || !isFoldablePrimitive(value)) return;
 
         callPath.replaceWith(types.valueToNode(value));
         stats.decodedCalls += 1;
+        decodedBindings.add(binding);
         changed = true;
       },
     },
   });
+
+  // 全部调用已替换且剩余 0 引用的局部纯解码器，安全移除空壳定义（保留 Program 顶层函数供外部调用）
+  if (decodedBindings.size > 0) {
+    traverse(ast, {
+      Program(programPath) {
+        programPath.scope.crawl();
+      },
+    });
+    for (const binding of decodedBindings) {
+      const decoderInfo = functionsByBinding.get(binding);
+      if (!decoderInfo || decoderInfo.declarationPath.removed) continue;
+      if (binding.scope.path.isProgram()) continue;
+      if (scopeHasDynamicLookup(binding.scope.path)) continue;
+
+      const refreshed = binding.scope.getBinding(binding.identifier.name);
+      if (
+        refreshed
+        && refreshed.constant
+        && refreshed.constantViolations.length === 0
+        && refreshed.referencePaths.length === 0
+      ) {
+        decoderInfo.declarationPath.remove();
+      }
+    }
+  }
 
   return changed;
 }

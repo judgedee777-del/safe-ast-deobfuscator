@@ -81,6 +81,9 @@ test('L5-03: /api/verify 在沙箱中准确区分语义等价与被篡改的代�
     assert.equal(passData.verified, true);
     assert.equal(passData.checkedCases, 2);
     assert.deepEqual(passData.outputs, [3, 7]);
+    assert.equal(passData.caseResults.length, 2);
+    assert.equal(passData.caseResults[0].equal, true);
+    assert.equal(passData.engine, 'node:vm');
 
     const failResp = await fetch(`${baseUrl}/api/verify`, {
       method: 'POST',
@@ -94,6 +97,10 @@ test('L5-03: /api/verify 在沙箱中准确区分语义等价与被篡改的代�
     });
     const failData = await failResp.json();
     assert.equal(failData.verified, false);
+    assert.equal(failData.caseResults.length, 1);
+    assert.equal(failData.caseResults[0].before, 7);
+    assert.equal(failData.caseResults[0].after, 3);
+    assert.equal(failData.caseResults[0].equal, false);
   });
 });
 

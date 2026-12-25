@@ -115,9 +115,117 @@ function assertSemanticEquivalence({
   };
 }
 
+/**
+ * 递归严格比对两个值（区分 NaN、-0、undefined、数组与对象键结构）。
+ */
+function deepEqualStrict(a, b) {
+  if (Object.is(a, b)) return true;
+  if (typeof a !== typeof b || a === null || b === null) return false;
+  if (typeof a !== 'object') return false;
+
+  const isArrA = Array.isArray(a);
+  const isArrB = Array.isArray(b);
+  if (isArrA !== isArrB) return false;
+
+  if (isArrA) {
+    if (a.length !== b.length) return false;
+    for (let i = 0; i < a.length; i += 1) {
+      if (!deepEqualStrict(a[i], b[i])) return false;
+    }
+    return true;
+  }
+
+  const keysA = Object.keys(a);
+  const keysB = Object.keys(b);
+  if (keysA.length !== keysB.length) return false;
+  for (const key of keysA) {
+    if (!Object.prototype.hasOwnProperty.call(b, key)) return false;
+    if (!deepEqualStrict(a[key], b[key])) return false;
+  }
+  return true;
+}
+
+/**
+ * 执行结构化语义等价对拍（不抛错，返回逐用例前后对比详情，适合 Web UI 与报告展示）。
+ */
+function evaluateSemanticEquivalence({
+  obfuscated,
+  deobfuscated,
+  entryName,
+  inputs,
+  timeout = 1500,
+}) {
+  const startedAt = performance.now();
+  try {
+    parser.parse(deobfuscated, { sourceType: 'unambiguous', allowReturnOutsideFunction: true });
+  } catch (parseErr) {
+    return {
+      ok: false,
+      verified: false,
+      engine: 'node:vm',
+      durationMs: Number((performance.now() - startedAt).toFixed(2)),
+      checkedCases: inputs.length,
+      error: `反混淆产物无法被 Babel 重新解析: ${parseErr.message}`,
+    };
+  }
+
+  try {
+    const before = runExported(obfuscated, entryName, inputs, { timeout });
+    const after = runExported(deobfuscated, entryName, inputs, { timeout });
+    const caseResults = inputs.map((args, index) => ({
+      index: index + 1,
+      args,
+      before: before[index],
+      after: after[index],
+      equal: deepEqualStrict(before[index], after[index]),
+    }));
+    const allEqual = caseResults.every((item) => item.equal);
+    const durationMs = Number((performance.now() - startedAt).toFixed(2));
+
+    if (!allEqual) {
+      const mismatchCount = caseResults.filter((item) => !item.equal).length;
+      return {
+        ok: false,
+        verified: false,
+        engine: 'node:vm',
+        durationMs,
+        checkedCases: inputs.length,
+        outputs: after,
+        beforeOutputs: before,
+        afterOutputs: after,
+        caseResults,
+        error: `检测到 ${mismatchCount} / ${inputs.length} 组用例输出不一致`,
+      };
+    }
+
+    return {
+      ok: true,
+      verified: true,
+      engine: 'node:vm',
+      durationMs,
+      checkedCases: inputs.length,
+      outputs: after,
+      beforeOutputs: before,
+      afterOutputs: after,
+      caseResults,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      verified: false,
+      engine: 'node:vm',
+      durationMs: Number((performance.now() - startedAt).toFixed(2)),
+      checkedCases: inputs.length,
+      error: err && err.message ? err.message : String(err),
+    };
+  }
+}
+
 module.exports = {
   runExported,
   normalizeSandboxValue,
   countAstNodes,
+  deepEqualStrict,
+  evaluateSemanticEquivalence,
   assertSemanticEquivalence,
 };

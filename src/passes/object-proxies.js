@@ -210,8 +210,19 @@ function runObjectProxiesPass(ast, stats) {
       });
       if (!allSafeReads) return;
 
+      // 统计属性键频次，存在同名重复键时保守跳过该键以避免覆盖歧义
+      const keyCounts = new Map();
+      for (const propPath of properties) {
+        if (!propPath.isObjectProperty()) continue;
+        const key = getStaticPropertyKey(propPath.node);
+        if (key !== null) {
+          keyCounts.set(key, (keyCounts.get(key) || 0) + 1);
+        }
+      }
+
       // 解析对象内可安全还原的属性（原始字面量或无副作用单行包装函数）
       const entries = new Map();
+      const propPaths = new Map();
       let allPropertiesPure = true;
       for (const propPath of properties) {
         if (!propPath.isObjectProperty()) {
@@ -219,7 +230,7 @@ function runObjectProxiesPass(ast, stats) {
           continue;
         }
         const key = getStaticPropertyKey(propPath.node);
-        if (!key) {
+        if (!key || keyCounts.get(key) > 1) {
           allPropertiesPure = false;
           continue;
         }
@@ -227,12 +238,14 @@ function runObjectProxiesPass(ast, stats) {
         const literal = primitiveLiteralValue(valuePath.node);
         if (literal.supported) {
           entries.set(key, { kind: 'literal', value: literal.value });
+          propPaths.set(key, propPath);
           continue;
         }
         if (valuePath.isFunctionExpression() || valuePath.isArrowFunctionExpression()) {
           const wrapper = parseSafeWrapperFunction(valuePath);
           if (wrapper) {
             entries.set(key, wrapper);
+            propPaths.set(key, propPath);
             continue;
           }
         }
@@ -240,7 +253,7 @@ function runObjectProxiesPass(ast, stats) {
       }
 
       if (entries.size > 0) {
-        proxiesByBinding.set(binding, { declaratorPath, entries, allPropertiesPure });
+        proxiesByBinding.set(binding, { declaratorPath, entries, propPaths, allPropertiesPure });
       }
     },
   });
@@ -297,7 +310,7 @@ function runObjectProxiesPass(ast, stats) {
     },
   });
 
-  // 若代理对象的所有属性均纯净且替换后零引用，安全清理已无用的代理对象声明
+  // 安全清理：整体 0 引用时删除代理对象；存在保守保留属性时，仅剔除已全部内联且 0 引用的单个代理属性
   if (changed) {
     traverse(ast, {
       Program(programPath) {
@@ -305,10 +318,46 @@ function runObjectProxiesPass(ast, stats) {
       },
     });
     for (const [binding, proxyInfo] of proxiesByBinding.entries()) {
-      if (!proxyInfo.allPropertiesPure) continue;
       if (proxyInfo.declaratorPath.removed) continue;
       const refreshed = binding.scope.getBinding(binding.identifier.name);
-      if (refreshed && refreshed.referencePaths.length === 0) {
+      if (!refreshed) continue;
+
+      if (proxyInfo.allPropertiesPure && refreshed.referencePaths.length === 0) {
+        proxyInfo.declaratorPath.remove();
+        continue;
+      }
+
+      // 收集剩余仍被引用的静态属性键，仅移除确认已无引用的纯净代理属性
+      const stillReferencedKeys = new Set();
+      let allRemainingStatic = true;
+      for (const refPath of refreshed.referencePaths) {
+        const memberPath = refPath.parentPath;
+        if (!memberPath || !memberPath.isMemberExpression() || memberPath.get('object') !== refPath) {
+          allRemainingStatic = false;
+          break;
+        }
+        const propName = getMemberPropertyName(memberPath);
+        if (propName === null) {
+          allRemainingStatic = false;
+          break;
+        }
+        stillReferencedKeys.add(propName);
+      }
+
+      if (!allRemainingStatic) continue;
+
+      for (const [key, propPath] of proxyInfo.propPaths.entries()) {
+        if (!stillReferencedKeys.has(key) && !propPath.removed) {
+          propPath.remove();
+        }
+      }
+
+      const initPath = proxyInfo.declaratorPath.get('init');
+      if (
+        initPath.isObjectExpression()
+        && initPath.node.properties.length === 0
+        && refreshed.referencePaths.length === 0
+      ) {
         proxyInfo.declaratorPath.remove();
       }
     }

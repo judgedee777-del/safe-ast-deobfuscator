@@ -275,3 +275,36 @@ test('L1-11: 展平 OB 经典 while-switch (split("|")) 控制流并裁剪安全
   assert.equal(countAstNodes(result.code, 'SwitchStatement'), 0);
   assert.doesNotMatch(result.code, /DEAD/);
 });
+
+test('L1-12: 全部解码后自动清理 0 引用局部纯解码器，并精准裁剪混合花指令对象中已内联属性', () => {
+  const source = `
+    var runSign = (function () {
+      function localRev(s) {
+        return s.split("").reverse().join("");
+      }
+      var _ops = {
+        tag: "sig:",
+        add: function (a, b) { return a + b; },
+        rotl: function (a, b) { return (a << b) | (a >>> (32 - b)); },
+      };
+      return function (n) {
+        var m = localRev("gnirtSot");
+        return _ops.add(_ops.tag, (_ops.rotl(n, 3) >>> 0)[m](16));
+      };
+    })();
+  `;
+  const result = deobfuscateCode(source);
+
+  assertSemanticEquivalence({
+    obfuscated: source,
+    deobfuscated: result.code,
+    entryName: 'runSign',
+    inputs: [[1], [0x12345678]],
+  });
+  // 局部纯解码器 0 引用后已安全清除
+  assert.doesNotMatch(result.code, /function localRev/);
+  // _ops 中已内联的 tag / add 已被裁剪，仅保留保守跳过的 rotl
+  assert.doesNotMatch(result.code, /\btag\s*:/);
+  assert.doesNotMatch(result.code, /\badd\s*:/);
+  assert.match(result.code, /\brotl\s*:/);
+});

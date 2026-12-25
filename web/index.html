@@ -116,27 +116,56 @@
       </div>
     </section>
 
-    <!-- node:vm 语义等价回归对拍面板 -->
+    <!-- 语义等价对拍校验中心 -->
     <section class="verify-panel card">
-      <div class="panel-header">
+      <div class="panel-header verify-header">
         <div class="panel-title">
           <span class="dot dot-verify"></span>
-          <span>node:vm 沙箱语义等价对拍（--verify）</span>
+          <span>语义等价对拍校验</span>
+          <span id="verifyEnginePill" class="verify-engine-pill">node:vm 隔离沙箱 · 1500ms 熔断</span>
+          <code class="cli-tag">--verify</code>
         </div>
-        <button id="btnVerify" type="button" class="btn btn-accent btn-sm">⚡ 运行前后语义对拍</button>
-      </div>
-      <div class="verify-controls">
-        <div class="control-group">
-          <label for="verifyEntry">入口函数名（--entry）</label>
-          <input id="verifyEntry" type="text" placeholder="例如 encodePacket" />
-        </div>
-        <div class="control-group verify-inputs-group">
-          <label for="verifyInputs">多组调用参数 JSON（--inputs，二维数组）</label>
-          <input id="verifyInputs" type="text" placeholder='例如 [["auth", {"ok": true}], ["sync", [1, 2, 3]]]' />
+        <div class="panel-actions">
+          <button id="btnDetectEntry" type="button" class="btn btn-ghost btn-sm" title="自动扫描左侧代码中的顶层入口函数">✨ 自动识别入口</button>
+          <button id="btnVerify" type="button" class="btn btn-verify-cta btn-sm">⚡ 运行前后语义对拍</button>
         </div>
       </div>
-      <div id="verifyResult" class="verify-result muted">
-        提示：加载内置靶场会自动填入入口函数与测试参数；点击“运行前后语义对拍”即可在隔离沙箱中验证转换前后输出是否 100% 一致。
+
+      <div class="verify-body">
+        <div class="verify-form">
+          <div class="verify-field verify-entry-field">
+            <div class="field-label-row">
+              <label for="verifyEntry">入口函数名</label>
+              <code class="cli-tag">--entry</code>
+            </div>
+            <div class="input-affix">
+              <span class="affix-prefix" aria-hidden="true">ƒ</span>
+              <input id="verifyEntry" type="text" placeholder="例如 encodePacket" autocomplete="off" />
+            </div>
+          </div>
+
+          <div class="verify-field verify-inputs-field">
+            <div class="field-label-row">
+              <div class="field-label-left">
+                <label for="verifyInputs">测试用例参数（JSON 二维数组）</label>
+                <code class="cli-tag">--inputs</code>
+                <span id="verifyCaseBadge" class="case-badge">0 组用例</span>
+              </div>
+              <button id="btnFormatInputs" type="button" class="link-btn">校验/压缩 JSON</button>
+            </div>
+            <input id="verifyInputs" type="text" placeholder='例如 [["auth", {"ok": true}], ["sync", [1, 2, 3]]]' autocomplete="off" />
+          </div>
+        </div>
+
+        <div id="verifyResult" class="verify-stage is-idle">
+          <div class="verify-empty">
+            <span class="verify-empty-icon">🛡️</span>
+            <div class="verify-empty-copy">
+              <strong>等待语义等价校验</strong>
+              <span>将在隔离沙箱中双跑混淆前后代码，逐组对比返回值（精确区分 NaN / -0 / 对象结构）。</span>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
 
