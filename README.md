@@ -1,13 +1,13 @@
 <div align="center">
 
-<a href="https://ast-5ji.pages.dev/" target="_blank">
+<a href="https://ast-parse.pages.dev/" target="_blank">
   <img src="docs/assets/cover.png" alt="safe-ast-deobfuscator 封面" width="100%" />
 </a>
 
 <br />
 <br />
 
-[![Live Demo](https://img.shields.io/badge/Live%20Demo-ast--5ji.pages.dev-2ea043?style=for-the-badge&logo=cloudflarepages&logoColor=white)](https://ast-5ji.pages.dev/)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-ast--parse.pages.dev-2ea043?style=for-the-badge&logo=cloudflarepages&logoColor=white)](https://ast-parse.pages.dev/)
 [![CI](https://img.shields.io/github/actions/workflow/status/judgedee777-del/safe-ast-deobfuscator/ci.yml?branch=main&style=for-the-badge&logo=githubactions&logoColor=white&label=CI)](https://github.com/judgedee777-del/safe-ast-deobfuscator/actions/workflows/ci.yml)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D18.0-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)](https://nodejs.org/)
 [![Tests](https://img.shields.io/badge/Tests-43%2F43%20Passing-2f81f7?style=for-the-badge&logo=checkmarx&logoColor=white)](#5-层自动化测试金字塔)
@@ -21,7 +21,7 @@
 </p>
 
 <p align="center">
-  <a href="https://ast-5ji.pages.dev/">🚀 在线体验</a> ·
+  <a href="https://ast-parse.pages.dev/">🚀 在线体验</a> ·
   <a href="#界面预览与图文演示">🖥️ 界面预览</a> ·
   <a href="#核心模块详解">🧩 模块详解</a> ·
   <a href="#使用指南4-种方式快速上手">⚡ 怎么用</a> ·
@@ -53,7 +53,7 @@
 
 无需安装任何本地环境，打开托管在 Cloudflare Pages 的 **100% 浏览器端离线反混淆工作台** 即可体验：
 
-> 🌐 **在线体验地址**：**[https://ast-5ji.pages.dev/](https://ast-5ji.pages.dev/)**  
+> 🌐 **在线体验地址**：**[https://ast-parse.pages.dev/](https://ast-parse.pages.dev/)**  
 > *所有 Babel AST 解析、9 路 Pass 变换与 `Web Worker` 语义对拍均在你本机浏览器内完成，**零代码上传任何服务器**。*
 
 ### 1. 综合混淆一键净化（体积缩减 `-58.3%`，自动清除空壳解码器）
@@ -61,7 +61,7 @@
 默认载入综合靶场 `06_combo_pipeline.js`（叠加 Unicode/十六进制、IIFE 常量数组、Hex 解码器、OB 对象花指令、`while-switch` 控制流平坦化与静态死分支）。仅 **2 轮不动点收敛** 即还原为清晰直线代码，顶部 0 引用空壳解码器自动清理，右侧第一眼直接看到干净的核心算法：
 
 <div align="center">
-  <a href="https://ast-5ji.pages.dev/" target="_blank">
+  <a href="https://ast-parse.pages.dev/" target="_blank">
     <img src="docs/assets/workbench-overview.png" alt="safe-ast-deobfuscator 在线工作台全景演示" width="96%" />
   </a>
 </div>
@@ -147,7 +147,7 @@ flowchart LR
 
 ### 方式 1：浏览器在线工作台（零安装，最推荐）
 
-直接打开 **[https://ast-5ji.pages.dev/](https://ast-5ji.pages.dev/)**（无需登录、不上传源码）：
+直接打开 **[https://ast-parse.pages.dev/](https://ast-parse.pages.dev/)**（无需登录、不上传源码）：
 
 1. **导入待分析代码**：从左上角下拉框选择 6 个内置脱敏靶场，或直接粘贴 / 拖拽本地 `.js` 文件进入左侧编辑区；
 2. **选择反混淆策略**：一键切换 **「全量模式 (9 Pass)」** 或 **「保守模式 (`--safe`)」**，也可逐个勾选下方 9 个 Pass 胶囊自由编排；
@@ -161,7 +161,7 @@ flowchart LR
 <details>
 <summary>🎮 30 秒进阶试玩：复制这段 8 重混淆签名样本粘贴到在线工作台（含自动识别与 3 组对拍）</summary>
 
-将下方代码直接粘贴到 [https://ast-5ji.pages.dev/](https://ast-5ji.pages.dev/) 左侧编辑区（叠加了 IIFE 常量表、链式 XOR + Hex 双解码器、OB 多层花指令、死分支与 8 路 `while-switch` 平坦化），系统会自动识别入口 `buildRequestSign` 并一键还原、清空空壳解码器，同时主动保守保留重复使用参数的 `_0xOps.x0d`：
+将下方代码直接粘贴到 [https://ast-parse.pages.dev/](https://ast-parse.pages.dev/) 左侧编辑区（叠加了 IIFE 常量表、链式 XOR + Hex 双解码器、OB 多层花指令、死分支与 8 路 `while-switch` 平坦化），系统会自动识别入口 `buildRequestSign` 并一键还原、清空空壳解码器，同时主动保守保留重复使用参数的 `_0xOps.x0d`：
 
 ```javascript
 var buildRequestSign = (function (_0xTbl, _0xNums) {
