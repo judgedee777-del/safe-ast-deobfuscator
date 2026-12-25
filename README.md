@@ -8,9 +8,11 @@
 <br />
 
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-ast--5ji.pages.dev-2ea043?style=for-the-badge&logo=cloudflarepages&logoColor=white)](https://ast-5ji.pages.dev/)
+[![CI](https://img.shields.io/github/actions/workflow/status/judgedee777-del/safe-ast-deobfuscator/ci.yml?branch=main&style=for-the-badge&logo=githubactions&logoColor=white&label=CI)](https://github.com/judgedee777-del/safe-ast-deobfuscator/actions/workflows/ci.yml)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D18.0-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)](https://nodejs.org/)
 [![Tests](https://img.shields.io/badge/Tests-43%2F43%20Passing-2f81f7?style=for-the-badge&logo=checkmarx&logoColor=white)](#5-层自动化测试金字塔)
 [![Eval-Free](https://img.shields.io/badge/Security-Zero%20eval()-a371f7?style=for-the-badge&logo=shield&logoColor=white)](#为什么选择-soundness-first)
+[![Release](https://img.shields.io/badge/Release-v1.0.0-0969da?style=for-the-badge&logo=git&logoColor=white)](https://github.com/judgedee777-del/safe-ast-deobfuscator/releases)
 [![License](https://img.shields.io/badge/License-MIT-8b949e?style=for-the-badge)](LICENSE)
 
 <p align="center">
@@ -155,6 +157,105 @@ flowchart LR
    - 在 **测试用例参数** 中填入二维 JSON 数组（例如 `[["hello"], ["world"]]`），右上角绿标实时提示用例数；
    - 点击 **「⚡ 运行前后语义对拍」**，即刻生成逐用例前后对比表，确认 100% 一致；
 5. **保存还原产物**：点击 **「复制代码」**、**「浏览器下载 .js」** 或 **「写入到本地文件」**（调用浏览器 `File System Access API` 直写磁盘）。
+
+<details>
+<summary>🎮 30 秒进阶试玩：复制这段 8 重混淆签名样本粘贴到在线工作台（含自动识别与 3 组对拍）</summary>
+
+将下方代码直接粘贴到 [https://ast-5ji.pages.dev/](https://ast-5ji.pages.dev/) 左侧编辑区（叠加了 IIFE 常量表、链式 XOR + Hex 双解码器、OB 多层花指令、死分支与 8 路 `while-switch` 平坦化），系统会自动识别入口 `buildRequestSign` 并一键还原、清空空壳解码器，同时主动保守保留重复使用参数的 `_0xOps.x0d`：
+
+```javascript
+var buildRequestSign = (function (_0xTbl, _0xNums) {
+  function _0xXor(s) {
+    if (!s) return "";
+    for (var o = "", p = 0x1000, i = 0; i < s.length; i++) {
+      var c = s.charCodeAt(i);
+      o += String.fromCharCode(c ^ p);
+      p = c;
+    }
+    return o;
+  }
+  function _0xHex(s) {
+    if (!s) return "";
+    var arr = [], segs = s.split(",");
+    for (var i = 0; i < segs.length; i++) {
+      arr.push(String.fromCharCode(parseInt(segs[i], 16)));
+    }
+    return arr.join("");
+  }
+  var _0xOps = {
+    'x0a': function (a, b) { return a ^ b; },
+    'x0b': function (a, b) { return (a + b) >>> 0; },
+    'x0c': function (a, b) { return (a * b) >>> 0; },
+    'x0d': function (a, b) { return (a << b) | (a >>> (32 - b)); },
+    'x0e': function (a, b) { return a + b; },
+    'x0f': function (fn, x) { return fn(x); },
+    'x10': '\u0076\u0033\x5f',
+    'x11': '\x2d',
+    'x12': '\u0030',
+  };
+  return function (uid, apiPath, ts) {
+    var _0xFlow = "4|1|6|0|7|2|5|3".split("|"), _0xPc = 0;
+    var norm, payload, h1, h2, rounds, i, ch, sigA, sigB, tag, finalOut;
+    while (true) {
+      switch (_0xFlow[_0xPc++]) {
+        case "0":
+          if ((0x2a ^ 0x2a) !== 0) { h1 = 0xdeadbeef; h2 = 0xcafebabe; }
+          else {
+            for (i = 0x0; i < payload[_0xHex("6c,65,6e,67,74,68")]; i++) {
+              ch = payload[_0xXor("\u1063\u100b\u106a\u1018\u105b\u1034\u1050\u1035\u1074\u1000")](i);
+              h1 = _0xOps['x0c'](_0xOps['x0a'](h1, ch), _0xNums[0]);
+              h2 = _0xOps['x0b'](_0xOps['x0d'](h2, (0x1 << 0x2) + 0x1), _0xOps['x0a'](ch, i * (0x7 + 0x6)));
+            }
+          }
+          continue;
+        case "1":
+          if (0x10 - 0xa === 0x6) {
+            payload = _0xOps['x0e'](
+              _0xOps['x0e'](_0xHex("41,53,54,2d,53,49,47,2d,56,33,23"), norm),
+              _0xOps['x0e'](_0xTbl[1], _0xOps['x0f'](String, ts))
+            );
+          } else { payload = "FAKE_DEAD_BRANCH"; }
+          continue;
+        case "2":
+          sigA = (h1 >>> 0x0)[_0xHex("74,6f,53,74,72,69,6e,67")](0x10)[_0xXor("\u1070\u1011\u1075\u1026\u1052\u1033\u1041\u1035")](0x8, _0xOps['x12']);
+          sigB = (h2 >>> 0x0)[_0xHex("74,6f,53,74,72,69,6e,67")](0x24)[_0xXor("\u1074\u101b\u104e\u103e\u104e\u102b\u1059\u101a\u107b\u1008\u106d")]()[_0xXor("\u1070\u1011\u1075\u1026\u1052\u1033\u1041\u1035")](0x7, _0xOps['x12']);
+          continue;
+        case "3": return finalOut;
+        case "4":
+          norm = _0xOps['x0e'](
+            _0xOps['x0e'](_0xOps['x0f'](String, uid)[_0xTbl[0]](), _0xTbl[2]),
+            _0xOps['x0f'](String, apiPath)[_0xTbl[0]]()
+          );
+          continue;
+        case "5":
+          tag = _0xOps['x0a'](h1, h2);
+          tag = (tag >>> 0x0)[_0xHex("74,6f,53,74,72,69,6e,67")](0x10)[_0xXor("\u1073\u101f\u1076\u1015\u1070")](0x0, 0x4)[_0xXor("\u1074\u101b\u104e\u103e\u104e\u102b\u1059\u101a\u107b\u1008\u106d")]();
+          finalOut = _0xOps['x0e'](
+            _0xOps['x0e'](_0xOps['x10'], sigA),
+            _0xOps['x0e'](_0xOps['x11'], _0xOps['x0e'](sigB, _0xOps['x0e'](_0xOps['x11'], tag)))
+          );
+          continue;
+        case "6":
+          h1 = _0xNums[1]; h2 = _0xNums[2]; rounds = (0b11 << 0x1) - 0o2;
+          continue;
+        case "7":
+          for (i = 0x0; i < rounds; i++) {
+            h1 = _0xOps['x0a'](h1, h1 >>> (0x10 - 0x3));
+            h1 = _0xOps['x0c'](h1, _0xNums[3]);
+            h2 = _0xOps['x0a'](h2, h1 >>> (0x7 + 0x4));
+          }
+          continue;
+      }
+      break;
+    }
+  };
+})(["trim", "|", "@"], [0x01000193, 0x811c9dc5, 0x9e3779b9, 0x85ebca6b]);
+```
+
+- **入口函数名**：`buildRequestSign`
+- **测试用例参数 JSON**：`[["  user_001 ", " /api/v3/order ", 1735123456], ["guest", "/login", 0], ["admin_99", "/v2/token/refresh", 1766654321]]`
+
+</details>
 
 ---
 
